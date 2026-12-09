@@ -1,127 +1,1595 @@
+
 <!DOCTYPE html>
 <html lang="de">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Labyrinth-Arena</title>
+
     <style>
+        :root {
+            --bg: #111614;
+            --panel: #202a23;
+            --panel-light: #2b382e;
+            --border: #465345;
+            --text: #edf2eb;
+            --muted: #a7b3a8;
+            --gold: #d3ae72;
+            --green: #83b68a;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
         body {
-            background-color: #1e272e;
-            color: white;
-            font-family: sans-serif;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
+            min-height: 100vh;
             margin: 0;
-            padding-top: 20px;
+            padding: 28px 18px 40px;
+            background:
+                radial-gradient(ellipse at 50% 0%, rgba(84,105,78,.2), transparent 55%),
+                linear-gradient(145deg, #151c18, #0d1210 70%);
+            color: var(--text);
+            font-family: Inter, "Segoe UI", Arial, sans-serif;
         }
+
+        .app {
+            width: min(1220px, 100%);
+            margin: 0 auto;
+        }
+
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 18px;
+            margin-bottom: 20px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+        }
+
+        .brand-mark {
+            display: grid;
+            place-items: center;
+            width: 44px;
+            height: 44px;
+            border: 1px solid #806746;
+            border-radius: 12px;
+            background: linear-gradient(145deg, #66543a, #302a20);
+            box-shadow: inset 0 1px rgba(255,255,255,.15), 0 5px 18px #0006;
+            color: #f2d6a5;
+            font-size: 23px;
+        }
+
+        .brand h1 {
+            margin: 0;
+            font-size: clamp(21px, 3vw, 29px);
+        }
+
+        .brand p {
+            margin: 4px 0 0;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .connection {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 9px 13px;
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            background: #1a211d;
+            color: var(--muted);
+            font-size: 13px;
+            white-space: nowrap;
+        }
+
+        .connection-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #c99a58;
+            box-shadow: 0 0 9px currentColor;
+        }
+
+        .connection.online {
+            color: #a8d7a7;
+            border-color: #47664c;
+        }
+
+        .connection.online .connection-dot {
+            background: #75c77b;
+        }
+
+        .connection.offline {
+            color: #e4a29a;
+            border-color: #754841;
+        }
+
+        .connection.offline .connection-dot {
+            background: #df7063;
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 270px;
+            gap: 18px;
+            align-items: start;
+        }
+
+        .game-column {
+            min-width: 0;
+        }
+
+        .arena-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin: 0 2px 10px;
+        }
+
+        .arena-heading h2 {
+            margin: 0;
+            color: #d3c4a8;
+            font-size: 14px;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+        }
+
+        .arena-heading span {
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .canvas-frame {
+            position: relative;
+            overflow: hidden;
+            border: 1px solid #74654d;
+            border-radius: 12px;
+            background: #343a32;
+            box-shadow:
+                0 18px 48px rgba(0,0,0,.42),
+                inset 0 0 0 4px rgba(255,255,255,.035);
+        }
+
         canvas {
-            background-color: #d2dae2;
-            border: 4px solid #485460;
+            display: block;
+            width: 100%;
+            height: auto;
+            aspect-ratio: 4 / 3;
         }
-        #scoreboard {
-            margin-top: 10px;
-            font-size: 18px;
+
+        .game-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: wrap;
+            margin-top: 12px;
+        }
+
+        .score-card,
+        .control-hint {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-height: 48px;
+            padding: 10px 14px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: linear-gradient(145deg, #263129, #1a211d);
+        }
+
+        .score-icon {
+            color: #e4bf7c;
+            font-size: 20px;
+        }
+
+        .score-label {
+            display: block;
+            color: var(--muted);
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .score-value {
+            display: block;
+            margin-top: 2px;
+            font-size: 19px;
+            font-weight: 750;
+        }
+
+        .control-hint {
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .key {
+            display: inline-grid;
+            place-items: center;
+            min-width: 23px;
+            height: 23px;
+            padding: 0 5px;
+            border: 1px solid #657066;
+            border-bottom-width: 3px;
+            border-radius: 5px;
+            background: #303b33;
+            color: #f2f4ee;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .sidebar {
+            display: grid;
+            gap: 14px;
+        }
+
+        .panel {
+            overflow: hidden;
+            border: 1px solid var(--border);
+            border-radius: 11px;
+            background: linear-gradient(155deg, rgba(39,51,43,.97), rgba(24,32,27,.98));
+            box-shadow: 0 10px 26px rgba(0,0,0,.19);
+        }
+
+        .panel-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 15px;
+            border-bottom: 1px solid rgba(255,255,255,.07);
+        }
+
+        .panel-heading h3 {
+            margin: 0;
+            font-size: 13px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .panel-heading span {
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+        #rankings {
+            list-style: none;
+            margin: 0;
+            padding: 6px 10px 10px;
+        }
+
+        .rank-row {
+            display: grid;
+            grid-template-columns: 24px 12px minmax(0,1fr) auto;
+            align-items: center;
+            gap: 9px;
+            min-height: 39px;
+            padding: 6px 5px;
+            border-bottom: 1px solid rgba(255,255,255,.045);
+            font-size: 13px;
+        }
+
+        .rank-row:last-child {
+            border-bottom: 0;
+        }
+
+        .rank-number {
+            color: #a6b0a5;
+            font-size: 11px;
+            text-align: center;
+        }
+
+        .rank-dot {
+            width: 10px;
+            height: 10px;
+            border: 1px solid rgba(255,255,255,.5);
+            border-radius: 50%;
+        }
+
+        .rank-name {
+            overflow: hidden;
+            color: #e8eee7;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .rank-name.you {
+            color: #e7c58c;
+            font-weight: 700;
+        }
+
+        .rank-score {
+            color: #d9e3d8;
+            font-variant-numeric: tabular-nums;
+            font-weight: 700;
+        }
+
+        .empty-rank {
+            padding: 14px 8px;
+            color: var(--muted);
+            font-size: 12px;
+            text-align: center;
+        }
+
+        .help-content {
+            padding: 13px 15px 15px;
+        }
+
+        .help-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin: 8px 0;
+            color: #d5ded5;
+            font-size: 12px;
+        }
+
+        .keys {
+            display: flex;
+            gap: 4px;
+        }
+
+        .help-note {
+            margin: 12px 0 0;
+            padding-top: 10px;
+            border-top: 1px solid rgba(255,255,255,.07);
+            color: var(--muted);
+            font-size: 11px;
+            line-height: 1.5;
+        }
+
+        .tip {
+            padding: 13px 15px;
+            border: 1px solid rgba(180,145,91,.35);
+            border-radius: 10px;
+            background: rgba(112,83,45,.13);
+            color: #cbbd9e;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        .tip strong {
+            display: block;
+            margin-bottom: 4px;
+            color: #e5c992;
+        }
+
+        @media (max-width: 900px) {
+            .layout {
+                grid-template-columns: minmax(0, 1fr) 235px;
+                gap: 12px;
+            }
+
+            body {
+                padding: 18px 12px 30px;
+            }
+        }
+
+        @media (max-width: 700px) {
+            .topbar {
+                align-items: flex-start;
+            }
+
+            .layout {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .tip {
+                grid-column: 1 / -1;
+            }
+
+            .connection {
+                padding: 8px 10px;
+                font-size: 11px;
+            }
+        }
+
+        @media (max-width: 470px) {
+            .sidebar {
+                grid-template-columns: 1fr;
+            }
+
+            .brand p {
+                max-width: 210px;
+                line-height: 1.35;
+            }
+
+            .control-hint {
+                width: 100%;
+                justify-content: center;
+                flex-wrap: wrap;
+            }
+
+            .score-card {
+                width: 100%;
+            }
         }
     </style>
 </head>
-<body>
 
-    <h2>Labyrinth-Arena (Pfeiltasten = Bewegen | Leertaste = Schießen)</h2>
-    <canvas id="gameCanvas" width="800" height="600"></canvas>
-    <div id="scoreboard">Punkte: 0</div>
+<body>
+    <main class="app">
+
+        <header class="topbar">
+            <div class="brand">
+                <div class="brand-mark" aria-hidden="true">⌖</div>
+                <div>
+                    <h1>Labyrinth-Arena</h1>
+                    <p>Multiplayer-Arena · Finde deinen Weg und sichere dir Punkte</p>
+                </div>
+            </div>
+
+            <div id="connection" class="connection">
+                <span class="connection-dot"></span>
+                <span id="connectionText">Verbinde mit Server …</span>
+            </div>
+        </header>
+
+        <section class="layout">
+
+            <div class="game-column">
+                <div class="arena-heading">
+                    <h2>Die steinerne Arena</h2>
+                    <span id="playerCount">0 Spieler verbunden</span>
+                </div>
+
+                <div class="canvas-frame">
+                    <canvas
+                        id="gameCanvas"
+                        width="800"
+                        height="600"
+                        aria-label="Spielfeld der Labyrinth-Arena">
+                    </canvas>
+                </div>
+
+                <div class="game-footer">
+                    <div class="score-card">
+                        <span class="score-icon">✦</span>
+                        <div>
+                            <span class="score-label">Deine Punkte</span>
+                            <span class="score-value" id="myScore">0</span>
+                        </div>
+                    </div>
+
+                    <div class="control-hint">
+                        Bewegen:
+                        <span class="key">W</span>
+                        <span class="key">A</span>
+                        <span class="key">S</span>
+                        <span class="key">D</span>
+                        oder Pfeiltasten
+                        · Schießen:
+                        <span class="key">Leertaste</span>
+                    </div>
+                </div>
+            </div>
+
+            <aside class="sidebar">
+
+                <section class="panel">
+                    <div class="panel-heading">
+                        <h3>Rangliste</h3>
+                        <span>nach Punkten</span>
+                    </div>
+
+                    <ol id="rankings">
+                        <li class="empty-rank">Warte auf Spieler …</li>
+                    </ol>
+                </section>
+
+                <section class="panel">
+                    <div class="panel-heading">
+                        <h3>Steuerung</h3>
+                        <span>Shortcuts</span>
+                    </div>
+
+                    <div class="help-content">
+                        <div class="help-row">
+                            <span>Bewegen</span>
+                            <span class="keys">
+                                <span class="key">W</span>
+                                <span class="key">A</span>
+                                <span class="key">S</span>
+                                <span class="key">D</span>
+                            </span>
+                        </div>
+
+                        <div class="help-row">
+                            <span>Alternativ</span>
+                            <span class="keys">
+                                <span class="key">↑</span>
+                                <span class="key">←</span>
+                                <span class="key">↓</span>
+                                <span class="key">→</span>
+                            </span>
+                        </div>
+
+                        <div class="help-row">
+                            <span>Schießen</span>
+                            <span class="key">SPACE</span>
+                        </div>
+
+                        <p class="help-note">
+                            Deine Figur zielt automatisch in die Richtung,
+                            in die du dich zuletzt bewegt hast.
+                        </p>
+                    </div>
+                </section>
+
+                <div class="tip">
+                    <strong>Arena-Tipp</strong>
+                    Nutze die Mauern als Deckung. Geschosse können
+                    nicht durch Steinwände fliegen.
+                </div>
+
+            </aside>
+        </section>
+    </main>
 
     <script src="/socket.io/socket.io.js"></script>
+
     <script>
         const socket = io();
+
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
+
+        const mapCanvas = document.createElement('canvas');
+        const mapCtx = mapCanvas.getContext('2d');
 
         let map = [];
         let tileSize = 50;
         let playerSize = 30;
-        const inputs = { up: false, down: false, left: false, right: false };
 
-        socket.on('initMap', (data) => {
-            map = data.map;
-            tileSize = data.tileSize;
-            playerSize = data.playerSize;
-        });
+        let latestState = {
+            players: {},
+            bullets: []
+        };
 
-        window.addEventListener('keydown', (e) => {
-            if (e.code === 'ArrowUp') inputs.up = true;
-            if (e.code === 'ArrowDown') inputs.down = true;
-            if (e.code === 'ArrowLeft') inputs.left = true;
-            if (e.code === 'ArrowRight') inputs.right = true;
-            if (e.code === 'Space') {
-                e.preventDefault();
-                socket.emit('shoot');
+        let lastDashboardSignature = '';
+
+        const inputs = {
+            up: false,
+            down: false,
+            left: false,
+            right: false
+        };
+
+        const keyMap = {
+            ArrowUp: 'up',
+            KeyW: 'up',
+
+            ArrowDown: 'down',
+            KeyS: 'down',
+
+            ArrowLeft: 'left',
+            KeyA: 'left',
+
+            ArrowRight: 'right',
+            KeyD: 'right'
+        };
+
+
+        // ==========================================
+        // ZUFALLSWERTE FÜR DIE STEINTEXTUREN
+        // ==========================================
+
+        function tileRandom(row, col, seed = 0) {
+            let value =
+                Math.imul(row + 1, 374761393) +
+                Math.imul(col + 1, 668265263) +
+                Math.imul(seed + 1, 1442695041);
+
+            value = Math.imul(
+                value ^ (value >>> 13),
+                1274126177
+            );
+
+            return (
+                (value ^ (value >>> 16)) >>> 0
+            ) / 4294967295;
+        }
+
+
+        // ==========================================
+        // BODENZEICHNUNG
+        // ==========================================
+
+        function drawFloorTile(target, x, y, row, col) {
+
+            const shade = tileRandom(row, col, 1);
+
+            const baseColors = [
+                '#54574f',
+                '#5a5c52',
+                '#4e534c',
+                '#606057'
+            ];
+
+            target.fillStyle =
+                baseColors[Math.floor(shade * baseColors.length)];
+
+            target.fillRect(x, y, tileSize, tileSize);
+
+            const gradient = target.createLinearGradient(
+                x, y,
+                x + tileSize, y + tileSize
+            );
+
+            gradient.addColorStop(
+                0,
+                'rgba(255,255,255,.055)'
+            );
+
+            gradient.addColorStop(
+                .55,
+                'rgba(255,255,255,0)'
+            );
+
+            gradient.addColorStop(
+                1,
+                'rgba(0,0,0,.20)'
+            );
+
+            target.fillStyle = gradient;
+            target.fillRect(x, y, tileSize, tileSize);
+
+            target.strokeStyle = 'rgba(20,24,20,.32)';
+            target.lineWidth = 1;
+
+            target.strokeRect(
+                x + .5,
+                y + .5,
+                tileSize - 1,
+                tileSize - 1
+            );
+
+            // Kleine Gebrauchsspuren auf den Steinplatten.
+
+            for (let i = 0; i < 4; i++) {
+
+                const rx = x + 5 +
+                    tileRandom(row, col, 10 + i) *
+                    (tileSize - 10);
+
+                const ry = y + 5 +
+                    tileRandom(row, col, 20 + i) *
+                    (tileSize - 10);
+
+                const radius = 1 +
+                    tileRandom(row, col, 30 + i) * 1.6;
+
+                target.fillStyle = i % 2
+                    ? 'rgba(18,23,18,.20)'
+                    : 'rgba(211,204,177,.13)';
+
+                target.beginPath();
+
+                target.arc(
+                    rx,
+                    ry,
+                    radius,
+                    0,
+                    Math.PI * 2
+                );
+
+                target.fill();
             }
-            socket.emit('input', inputs);
-        });
 
-        window.addEventListener('keyup', (e) => {
-            if (e.code === 'ArrowUp') inputs.up = false;
-            if (e.code === 'ArrowDown') inputs.down = false;
-            if (e.code === 'ArrowLeft') inputs.left = false;
-            if (e.code === 'ArrowRight') inputs.right = false;
-            socket.emit('input', inputs);
-        });
+            // Kleine Risse.
 
-        socket.on('state', (state) => {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            if (tileRandom(row, col, 40) > .76) {
 
-            // Mauern
-            ctx.fillStyle = '#485460';
-            for (let row = 0; row < map.length; row++) {
-                for (let col = 0; col < map[row].length; col++) {
-                    if (map[row][col] === 1) {
-                        ctx.fillRect(col * tileSize, row * tileSize, tileSize, tileSize);
+                const cx = x + 10 +
+                    tileRandom(row, col, 41) * 25;
+
+                const cy = y + 10 +
+                    tileRandom(row, col, 42) * 25;
+
+                target.strokeStyle = 'rgba(30,35,29,.42)';
+                target.lineWidth = 1.2;
+
+                target.beginPath();
+                target.moveTo(cx, cy);
+                target.lineTo(cx + 5, cy + 4);
+                target.lineTo(cx + 3, cy + 10);
+                target.stroke();
+            }
+
+            // Gelegentliche Moosflecken.
+
+            if (tileRandom(row, col, 50) > .91) {
+
+                target.fillStyle = 'rgba(91,119,70,.35)';
+
+                target.beginPath();
+
+                target.ellipse(
+                    x + 9,
+                    y + 39,
+                    5,
+                    2.5,
+                    -.4,
+                    0,
+                    Math.PI * 2
+                );
+
+                target.fill();
+            }
+        }
+
+
+        // ==========================================
+        // MAUERZEICHNUNG
+        // ==========================================
+
+        function drawWallTile(target, x, y, row, col) {
+
+            // Schatten unter der Mauer.
+
+            target.fillStyle = 'rgba(0,0,0,.48)';
+
+            target.fillRect(
+                x + 2,
+                y + 4,
+                tileSize - 1,
+                tileSize - 1
+            );
+
+            // Äußere Steinfläche.
+
+            const outer = target.createLinearGradient(
+                x, y,
+                x + tileSize, y + tileSize
+            );
+
+            outer.addColorStop(0, '#9a927e');
+            outer.addColorStop(.35, '#68695f');
+            outer.addColorStop(1, '#373d36');
+
+            target.fillStyle = outer;
+
+            target.fillRect(
+                x + 1,
+                y + 1,
+                tileSize - 3,
+                tileSize - 4
+            );
+
+            // Mörtelfugen.
+
+            target.fillStyle = '#343a34';
+
+            target.fillRect(
+                x + 3,
+                y + 3,
+                tileSize - 8,
+                tileSize - 9
+            );
+
+            // Vier Steinblöcke pro Mauerfeld.
+
+            const inset = 5;
+            const gap = 2;
+
+            const half =
+                (tileSize - inset * 2 - gap) / 2;
+
+            for (let blockRow = 0; blockRow < 2; blockRow++) {
+
+                for (let blockCol = 0; blockCol < 2; blockCol++) {
+
+                    const bx =
+                        x + inset + blockCol * (half + gap);
+
+                    const by =
+                        y + inset + blockRow * (half + gap);
+
+                    const variation = tileRandom(
+                        row * 2 + blockRow,
+                        col * 2 + blockCol,
+                        70
+                    );
+
+                    const light = Math.floor(variation * 24);
+
+                    const stone = target.createLinearGradient(
+                        bx,
+                        by,
+                        bx + half,
+                        by + half
+                    );
+
+                    stone.addColorStop(
+                        0,
+                        `rgb(${126 + light}, ${124 + light}, ${108 + light})`
+                    );
+
+                    stone.addColorStop(
+                        .48,
+                        `rgb(${91 + light}, ${94 + light}, ${82 + light})`
+                    );
+
+                    stone.addColorStop(
+                        1,
+                        `rgb(${57 + light}, ${63 + light}, ${55 + light})`
+                    );
+
+                    target.fillStyle = stone;
+
+                    target.fillRect(
+                        bx,
+                        by,
+                        half,
+                        half
+                    );
+
+                    target.strokeStyle = 'rgba(20,25,20,.66)';
+                    target.lineWidth = 1;
+
+                    target.strokeRect(
+                        bx + .5,
+                        by + .5,
+                        half - 1,
+                        half - 1
+                    );
+
+                    // Kleine Lichtkante.
+
+                    target.strokeStyle = 'rgba(225,219,192,.20)';
+
+                    target.beginPath();
+
+                    target.moveTo(bx + 2, by + 2);
+                    target.lineTo(bx + half - 3, by + 2);
+
+                    target.stroke();
+
+                    // Gelegentliche Steinrisse.
+
+                    if (variation > .7) {
+
+                        target.strokeStyle = 'rgba(33,39,32,.48)';
+
+                        target.beginPath();
+
+                        target.moveTo(
+                            bx + half * .55,
+                            by + 5
+                        );
+
+                        target.lineTo(
+                            bx + half * .48,
+                            by + half * .48
+                        );
+
+                        target.lineTo(
+                            bx + half * .67,
+                            by + half * .73
+                        );
+
+                        target.stroke();
                     }
                 }
             }
 
-            // Kugeln
-            ctx.fillStyle = '#1e272e';
-            for (let b of state.bullets) {
-                ctx.beginPath();
-                ctx.arc(b.x + 4, b.y + 4, 4, 0, Math.PI * 2);
-                ctx.fill();
+            // Moosspuren an einzelnen Steinen.
+
+            if (tileRandom(row, col, 90) > .72) {
+
+                target.fillStyle = 'rgba(77,111,66,.62)';
+
+                target.beginPath();
+
+                target.ellipse(
+                    x + 9,
+                    y + tileSize - 8,
+                    7,
+                    2.5,
+                    -.25,
+                    0,
+                    Math.PI * 2
+                );
+
+                target.fill();
             }
 
-            // Spieler
-            for (let id in state.players) {
-                let p = state.players[id];
-                const center = playerSize / 2;
+            // Lichtkante außen.
 
-                // Kanonenrohr
-                ctx.fillStyle = '#2f3640';
-                if (p.dir === 'up') ctx.fillRect(p.x + center - 4, p.y - 6, 8, 12);
-                if (p.dir === 'down') ctx.fillRect(p.x + center - 4, p.y + playerSize - 6, 8, 12);
-                if (p.dir === 'left') ctx.fillRect(p.x - 6, p.y + center - 4, 12, 8);
-                if (p.dir === 'right') ctx.fillRect(p.x + playerSize - 6, p.y + center - 4, 12, 8);
+            target.strokeStyle = 'rgba(218,210,183,.30)';
+            target.lineWidth = 1.5;
 
-                // Figur
-                ctx.fillStyle = p.color;
-                if (p.shape === 'square') {
-                    ctx.fillRect(p.x, p.y, playerSize, playerSize);
-                } else if (p.shape === 'circle') {
-                    ctx.beginPath();
-                    ctx.arc(p.x + center, p.y + center, center, 0, Math.PI * 2);
-                    ctx.fill();
-                } else if (p.shape === 'triangle') {
-                    ctx.beginPath();
-                    ctx.moveTo(p.x + center, p.y);
-                    ctx.lineTo(p.x + playerSize, p.y + playerSize);
-                    ctx.lineTo(p.x, p.y + playerSize);
-                    ctx.closePath();
-                    ctx.fill();
+            target.beginPath();
+
+            target.moveTo(x + 2, y + 2);
+            target.lineTo(x + tileSize - 4, y + 2);
+
+            target.moveTo(x + 2, y + 2);
+            target.lineTo(x + 2, y + tileSize - 5);
+
+            target.stroke();
+        }
+
+
+        // ==========================================
+        // ARENA TEXTUR ERSTELLEN
+        // ==========================================
+
+        function buildArenaTexture() {
+
+            if (!map.length || !map[0]) return;
+
+            const width = map[0].length * tileSize;
+            const height = map.length * tileSize;
+
+            canvas.width = width;
+            canvas.height = height;
+
+            mapCanvas.width = width;
+            mapCanvas.height = height;
+
+            // Erst den Boden zeichnen.
+
+            for (let row = 0; row < map.length; row++) {
+
+                for (let col = 0; col < map[row].length; col++) {
+
+                    drawFloorTile(
+                        mapCtx,
+                        col * tileSize,
+                        row * tileSize,
+                        row,
+                        col
+                    );
+                }
+            }
+
+            // Danach die Mauern darüberlegen.
+
+            for (let row = 0; row < map.length; row++) {
+
+                for (let col = 0; col < map[row].length; col++) {
+
+                    if (map[row][col] === 1) {
+
+                        drawWallTile(
+                            mapCtx,
+                            col * tileSize,
+                            row * tileSize,
+                            row,
+                            col
+                        );
+                    }
+                }
+            }
+
+            // Dezenter dunkler Rand rund um die Arena.
+
+            const edge = mapCtx.createLinearGradient(
+                0, 0,
+                width, height
+            );
+
+            edge.addColorStop(
+                0,
+                'rgba(0,0,0,.10)'
+            );
+
+            edge.addColorStop(
+                .5,
+                'rgba(0,0,0,0)'
+            );
+
+            edge.addColorStop(
+                1,
+                'rgba(0,0,0,.20)'
+            );
+
+            mapCtx.fillStyle = edge;
+            mapCtx.fillRect(0, 0, width, height);
+        }
+
+
+        // ==========================================
+        // HILFSFUNKTIONEN
+        // ==========================================
+
+        function roundedRect(target, x, y, width, height, radius) {
+
+            const r = Math.min(
+                radius,
+                width / 2,
+                height / 2
+            );
+
+            target.beginPath();
+
+            target.moveTo(x + r, y);
+
+            target.arcTo(
+                x + width, y,
+                x + width, y + height,
+                r
+            );
+
+            target.arcTo(
+                x + width, y + height,
+                x, y + height,
+                r
+            );
+
+            target.arcTo(
+                x, y + height,
+                x, y,
+                r
+            );
+
+            target.arcTo(
+                x, y,
+                x + width, y,
+                r
+            );
+
+            target.closePath();
+        }
+
+
+        function shadeColor(hex, amount) {
+
+            const clean = hex.replace('#', '');
+
+            if (!/^[0-9a-fA-F]{6}$/.test(clean)) {
+                return hex;
+            }
+
+            const number = parseInt(clean, 16);
+
+            const adjust = channel =>
+                Math.max(
+                    0,
+                    Math.min(
+                        255,
+                        Math.round(channel + 255 * amount)
+                    )
+                );
+
+            const r = adjust((number >> 16) & 255);
+            const g = adjust((number >> 8) & 255);
+            const b = adjust(number & 255);
+
+            return `rgb(${r}, ${g}, ${b})`;
+        }
+
+
+        // ==========================================
+        // GESCHOSSE ZEICHNEN
+        // ==========================================
+
+        function drawBullet(bullet) {
+
+            const centerX = bullet.x + 4;
+            const centerY = bullet.y + 4;
+
+            const angle = Math.atan2(
+                bullet.vy,
+                bullet.vx
+            );
+
+            ctx.save();
+
+            ctx.translate(centerX, centerY);
+            ctx.rotate(angle);
+
+            ctx.shadowColor = '#ffd58b';
+            ctx.shadowBlur = 12;
+
+            const trail = ctx.createLinearGradient(
+                -17, 0,
+                4, 0
+            );
+
+            trail.addColorStop(
+                0,
+                'rgba(255,177,76,0)'
+            );
+
+            trail.addColorStop(
+                1,
+                'rgba(255,211,133,.9)'
+            );
+
+            ctx.fillStyle = trail;
+            ctx.fillRect(-18, -2, 20, 4);
+
+            ctx.fillStyle = '#fff1c8';
+
+            ctx.beginPath();
+
+            ctx.arc(
+                0,
+                0,
+                3.2,
+                0,
+                Math.PI * 2
+            );
+
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+
+        // ==========================================
+        // SPIELER ZEICHNEN
+        // ==========================================
+
+        function drawPlayer(player, isMe) {
+
+            const center = playerSize / 2;
+
+            const cx = player.x + center;
+            const cy = player.y + center;
+
+            const directionAngles = {
+                right: 0,
+                down: Math.PI / 2,
+                left: Math.PI,
+                up: -Math.PI / 2
+            };
+
+            const angle =
+                directionAngles[player.dir] ?? 0;
+
+            ctx.save();
+
+            ctx.translate(cx, cy);
+
+            // Schatten und Kanonenrohr.
+
+            ctx.save();
+
+            ctx.shadowColor = 'rgba(0,0,0,.75)';
+            ctx.shadowBlur = 7;
+            ctx.shadowOffsetY = 3;
+
+            ctx.rotate(angle);
+
+            ctx.fillStyle = '#242923';
+            ctx.fillRect(3, -5, 22, 10);
+
+            ctx.fillStyle = '#a4a99a';
+            ctx.fillRect(17, -3, 7, 6);
+
+            ctx.fillStyle = '#d1d1bc';
+            ctx.fillRect(5, -4, 13, 2);
+
+            ctx.restore();
+
+            // Körper mit leichter Lichtkante.
+
+            ctx.save();
+
+            ctx.shadowColor = player.color;
+            ctx.shadowBlur = isMe ? 13 : 7;
+
+            const bodyGradient = ctx.createRadialGradient(
+                -6, -8, 2,
+                0, 0,
+                center + 3
+            );
+
+            bodyGradient.addColorStop(0, '#ffffff');
+            bodyGradient.addColorStop(.12, player.color);
+            bodyGradient.addColorStop(1, shadeColor(player.color, -.48));
+
+            ctx.fillStyle = bodyGradient;
+
+            ctx.strokeStyle = isMe
+                ? '#fff0c8'
+                : 'rgba(15,20,16,.95)';
+
+            ctx.lineWidth = isMe ? 2.4 : 2;
+
+            if (player.shape === 'square') {
+
+                roundedRect(
+                    ctx,
+                    -center + 2,
+                    -center + 2,
+                    playerSize - 4,
+                    playerSize - 4,
+                    5
+                );
+
+                ctx.fill();
+                ctx.stroke();
+
+            } else if (player.shape === 'triangle') {
+
+                ctx.beginPath();
+
+                ctx.moveTo(0, -center + 1);
+                ctx.lineTo(center - 1, center - 1);
+                ctx.lineTo(-center + 1, center - 1);
+
+                ctx.closePath();
+
+                ctx.fill();
+                ctx.stroke();
+
+            } else {
+
+                ctx.beginPath();
+
+                ctx.arc(
+                    0,
+                    0,
+                    center - 1,
+                    0,
+                    Math.PI * 2
+                );
+
+                ctx.fill();
+                ctx.stroke();
+            }
+
+            // Kleiner Glanzpunkt.
+
+            ctx.shadowBlur = 0;
+
+            ctx.fillStyle = 'rgba(255,255,255,.43)';
+
+            ctx.beginPath();
+
+            ctx.arc(
+                -5,
+                -6,
+                3,
+                0,
+                Math.PI * 2
+            );
+
+            ctx.fill();
+
+            ctx.restore();
+
+            // Eigene Figur leicht hervorheben.
+
+            if (isMe) {
+
+                ctx.strokeStyle = 'rgba(255,232,180,.7)';
+                ctx.lineWidth = 1;
+
+                ctx.beginPath();
+
+                ctx.arc(
+                    0,
+                    0,
+                    center + 5,
+                    0,
+                    Math.PI * 2
+                );
+
+                ctx.stroke();
+            }
+
+            ctx.restore();
+        }
+
+
+        // ==========================================
+        // RANGLISTE UND SPIELERANZEIGE
+        // ==========================================
+
+        function updateDashboard(state) {
+
+            const players = Object.entries(
+                state.players || {}
+            );
+
+            document.getElementById('playerCount').textContent =
+                `${players.length} ${players.length === 1 ? 'Spieler' : 'Spieler'} verbunden`;
+
+            const me = state.players[socket.id];
+
+            document.getElementById('myScore').textContent =
+                me ? me.score : '0';
+
+            const sorted = players.sort(
+                (a, b) => (b[1].score || 0) - (a[1].score || 0)
+            );
+
+            const signature =
+                sorted.map(([id, player]) =>
+                    `${id}:${player.score}:${player.color}`
+                ).join('|') + `|me:${socket.id}`;
+
+            if (signature === lastDashboardSignature) {
+                return;
+            }
+
+            lastDashboardSignature = signature;
+
+            const rankings =
+                document.getElementById('rankings');
+
+            rankings.replaceChildren();
+
+            if (sorted.length === 0) {
+
+                const empty = document.createElement('li');
+
+                empty.className = 'empty-rank';
+                empty.textContent = 'Warte auf Spieler …';
+
+                rankings.appendChild(empty);
+
+                return;
+            }
+
+            let opponentNumber = 0;
+
+            sorted.forEach(([id, player], index) => {
+
+                const isMe = id === socket.id;
+
+                if (!isMe) {
+                    opponentNumber++;
                 }
 
-                if (id === socket.id) {
-                    document.getElementById('scoreboard').innerText = `Deine Punkte: ${p.score}`;
+                const item = document.createElement('li');
+                item.className = 'rank-row';
+
+                const rank = document.createElement('span');
+
+                rank.className = 'rank-number';
+                rank.textContent = `${index + 1}.`;
+
+                const dot = document.createElement('span');
+
+                dot.className = 'rank-dot';
+                dot.style.backgroundColor =
+                    player.color || '#aeb8a9';
+
+                const name = document.createElement('span');
+
+                name.className = `rank-name${isMe ? ' you' : ''}`;
+
+                name.textContent = isMe
+                    ? 'Du'
+                    : `Spieler ${opponentNumber}`;
+
+                const score = document.createElement('span');
+
+                score.className = 'rank-score';
+                score.textContent = player.score ?? 0;
+
+                item.append(
+                    rank,
+                    dot,
+                    name,
+                    score
+                );
+
+                rankings.appendChild(item);
+            });
+        }
+
+
+        // ==========================================
+        // SPIEL RENDERN
+        // ==========================================
+
+        function render() {
+
+            ctx.clearRect(
+                0,
+                0,
+                canvas.width,
+                canvas.height
+            );
+
+            // Spielfeld zeichnen.
+
+            if (mapCanvas.width && mapCanvas.height) {
+                ctx.drawImage(mapCanvas, 0, 0);
+            }
+
+            // Geschosse zeichnen.
+
+            for (const bullet of latestState.bullets || []) {
+                drawBullet(bullet);
+            }
+
+            // Spieler zeichnen.
+
+            for (const [id, player] of Object.entries(
+                latestState.players || {}
+            )) {
+                drawPlayer(
+                    player,
+                    id === socket.id
+                );
+            }
+
+            requestAnimationFrame(render);
+        }
+
+
+        // ==========================================
+        // SERVERVERBINDUNG
+        // ==========================================
+
+        socket.on('connect', () => {
+
+            const badge =
+                document.getElementById('connection');
+
+            badge.classList.remove('offline');
+            badge.classList.add('online');
+
+            document.getElementById('connectionText').textContent =
+                'Verbunden';
+
+            socket.emit('input', inputs);
+        });
+
+
+        socket.on('disconnect', () => {
+
+            const badge =
+                document.getElementById('connection');
+
+            badge.classList.remove('online');
+            badge.classList.add('offline');
+
+            document.getElementById('connectionText').textContent =
+                'Verbindung getrennt';
+
+            latestState = {
+                players: {},
+                bullets: []
+            };
+
+            lastDashboardSignature = '';
+
+            updateDashboard(latestState);
+        });
+
+
+        socket.on('connect_error', () => {
+
+            const badge =
+                document.getElementById('connection');
+
+            badge.classList.remove('online');
+            badge.classList.add('offline');
+
+            document.getElementById('connectionText').textContent =
+                'Verbindungsfehler';
+        });
+
+
+        // ==========================================
+        // KARTE EMPFANGEN
+        // ==========================================
+
+        socket.on('initMap', data => {
+
+            map = data.map;
+            tileSize = data.tileSize;
+            playerSize = data.playerSize;
+
+            buildArenaTexture();
+        });
+
+
+        // ==========================================
+        // SPIELZUSTAND EMPFANGEN
+        // ==========================================
+
+        socket.on('state', state => {
+
+            latestState = state;
+
+            updateDashboard(state);
+        });
+
+
+        // ==========================================
+        // TASTATUREINGABEN
+        // ==========================================
+
+        window.addEventListener('keydown', event => {
+
+            const movement = keyMap[event.code];
+
+            if (movement) {
+
+                event.preventDefault();
+
+                if (!inputs[movement]) {
+
+                    inputs[movement] = true;
+
+                    socket.emit('input', inputs);
+                }
+
+                return;
+            }
+
+            // Leertaste = Schießen.
+
+            if (event.code === 'Space') {
+
+                event.preventDefault();
+
+                if (!event.repeat) {
+                    socket.emit('shoot');
                 }
             }
         });
+
+
+        window.addEventListener('keyup', event => {
+
+            const movement = keyMap[event.code];
+
+            if (movement) {
+
+                event.preventDefault();
+
+                if (inputs[movement]) {
+
+                    inputs[movement] = false;
+
+                    socket.emit('input', inputs);
+                }
+            }
+        });
+
+
+        // Verhindert dauerhaft gedrückte Tasten,
+        // wenn das Browserfenster den Fokus verliert.
+
+        window.addEventListener('blur', () => {
+
+            let changed = false;
+
+            for (const direction of Object.keys(inputs)) {
+
+                if (inputs[direction]) {
+
+                    inputs[direction] = false;
+
+                    changed = true;
+                }
+            }
+
+            if (changed) {
+                socket.emit('input', inputs);
+            }
+        });
+
+
+        // ==========================================
+        // SPIEL STARTEN
+        // ==========================================
+
+        requestAnimationFrame(render);
+
     </script>
 </body>
 </html>
